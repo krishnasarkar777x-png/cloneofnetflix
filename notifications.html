@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Clone - Notifications</title>
+    <!-- Tailwind CSS CDN --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter --><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom styles - Mostly same as other pages */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #141414; /* Netflix 'almost black' */
+            overflow-x: hidden;
+        }
+        .header-gradient { background-image: linear-gradient(to bottom, rgba(0,0,0,0.7) 10%, rgba(0,0,0,0)); }
+        .header-solid { background-color: #141414; }
+
+        /* Search Bar Styles */
+        #search-container { display: flex; align-items: center; }
+        #search-input { width: 0; opacity: 0; background-color: #141414; border: 1px solid white; color: white; padding: 0; border-radius: 4px; outline: none; transition: all 0.3s ease-in-out; transform-origin: right; }
+        #search-container.search-active #search-input { width: 250px; opacity: 1; padding: 0.25rem 0.75rem; margin-left: 0.5rem; }
+        #search-icon { cursor: pointer; }
+        .hidden-item { display: none; } /* Used by search */
+
+        /* Notification item styles */
+        .notification-item {
+            border-bottom: 1px solid #333; /* Separator */
+            transition: background-color 0.2s ease-in-out;
+        }
+        .notification-item:hover {
+            background-color: #1f1f1f;
+        }
+        .notification-item:last-child {
+            border-bottom: none;
+        }
+        .notification-thumb {
+            width: 120px; /* Fixed width for thumbnail */
+            height: 68px; /* 16:9 aspect ratio */
+            object-fit: cover;
+            flex-shrink: 0; /* Prevent shrinking */
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Header --><header id="main-header" class="fixed top-0 left-0 right-0 z-50 p-4 sm:p-6 transition-colors duration-300 header-gradient">
+        <div class="container mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-4 sm:space-x-8">
+                <!-- Logo --><a href="netflix-home-infinite.html" class="text-2xl sm:text-3xl font-extrabold text-red-600">NETFLIX</a>
+                
+                <!-- Mobile Browse Menu --><div class="lg:hidden relative">
+                     <button id="browse-menu-button" class="flex items-center space-x-1 font-semibold text-white hover:text-gray-300">
+                         <span>Browse</span>
+                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform duration-200" id="browse-caret" viewBox="0 0 20 20" fill="currentColor">
+                             <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                         </svg>
+                     </button>
+                     <nav id="browse-menu-dropdown" class="hidden absolute top-full left-0 mt-2 w-48 bg-black bg-opacity-90 border border-gray-700 rounded-md py-2 z-50">
+                         <a href="netflix.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">Home</a>
+                         <a href="Tvshowsnetflix.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">TV Shows</a>
+                         <a href="netflixmovies.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">Movies</a>
+                         <a href="new&popularnetflix.htm" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">New & Popular</a>
+                         <a href="mylistnetflix.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">My List</a>
+                     </nav>
+                 </div>
+
+                <!-- Primary Navigation (desktop) --><nav class="hidden lg:flex items-center space-x-5">
+                    <a href="netflix.html" class="text-gray-300 hover:text-gray-300 transition-colors">Home</a>
+                    <a href="Tvshowsnetflix.html" class="text-gray-300 hover:text-gray-300 transition-colors">TV Shows</a>
+                    <a href="netflix.html" class="text-gray-300 hover:text-gray-300 transition-colors">Movies</a>
+                    <a href="netflixmovies.html" class="text-gray-300 hover:text-gray-300 transition-colors">New & Popular</a>
+                    <a href="mylistnetflix.html" class="text-gray-300 hover:text-gray-300 transition-colors">My List</a>
+                </nav>
+            </div>
+            
+            <!-- Secondary Navigation --><div class="flex items-center space-x-4">
+                <!-- Search -->
+                <div id="search-container">
+                    <svg id="search-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hover:text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Titles, people, genres...">
+                </div>
+                <!-- Bell Icon - Link to this page --><a href="notifications.html" class="text-white hover:text-gray-300">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                </a>
+                <!-- Profile Dropdown --><div class="cursor-pointer">
+                    <img src="https://picsum.photos/32/32" alt="Profile" class="rounded">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content --><main class="pt-24 sm:pt-28">
+        <div class="container mx-auto px-4 sm:px-6 pb-16">
+            <h1 class="text-3xl sm:text-4xl font-bold mb-6">Notifications</h1>
+
+            <!-- Notifications List -->
+            <div id="notifications-list" class="bg-[#181818] rounded-lg overflow-hidden">
+                
+                <!-- Notification Item 1 -->
+                <div class="notification-item flex items-center p-4 space-x-4 cursor-pointer">
+                    <img src="https://picsum.photos/160/90?random=401" alt="Notification Thumbnail" class="notification-thumb rounded">
+                    <div class="flex-grow">
+                        <h3 class="font-semibold text-lg mb-1">New Arrival: The Spacefarers</h3>
+                        <p class="text-sm text-gray-400">A thrilling new sci-fi adventure just landed.</p>
+                        <p class="text-xs text-gray-500 mt-1">Today</p>
+                    </div>
+                </div>
+
+                <!-- Notification Item 2 -->
+                <div class="notification-item flex items-center p-4 space-x-4 cursor-pointer">
+                    <img src="https://picsum.photos/160/90?random=402" alt="Notification Thumbnail" class="notification-thumb rounded">
+                    <div class="flex-grow">
+                        <h3 class="font-semibold text-lg mb-1">Continue Watching: Cyber City</h3>
+                        <p class="text-sm text-gray-400">Pick up where you left off.</p>
+                        <p class="text-xs text-gray-500 mt-1">Yesterday</p>
+                    </div>
+                </div>
+                
+                 <!-- Notification Item 3 -->
+                <div class="notification-item flex items-center p-4 space-x-4 cursor-pointer">
+                    <img src="https://picsum.photos/160/90?random=403" alt="Notification Thumbnail" class="notification-thumb rounded">
+                    <div class="flex-grow">
+                        <h3 class="font-semibold text-lg mb-1">Trending Now: Midnight Run</h3>
+                        <p class="text-sm text-gray-400">Everyone's watching this action-packed thriller.</p>
+                        <p class="text-xs text-gray-500 mt-1">2 days ago</p>
+                    </div>
+                </div>
+
+                 <!-- Notification Item 4 -->
+                 <div class="notification-item flex items-center p-4 space-x-4 cursor-pointer">
+                    <img src="https://picsum.photos/160/90?random=404" alt="Notification Thumbnail" class="notification-thumb rounded">
+                    <div class="flex-grow">
+                        <h3 class="font-semibold text-lg mb-1">New Season Added: Lost Kingdom Season 3</h3>
+                        <p class="text-sm text-gray-400">The adventure continues!</p>
+                         <p class="text-xs text-gray-500 mt-1">3 days ago</p>
+                    </div>
+                </div>
+
+                 <!-- Notification Item 5 -->
+                 <div class="notification-item flex items-center p-4 space-x-4 cursor-pointer">
+                    <img src="https://picsum.photos/160/90?random=405" alt="Notification Thumbnail" class="notification-thumb rounded">
+                     <div class="flex-grow">
+                        <h3 class="font-semibold text-lg mb-1">Added to My List: Ocean's Heart</h3>
+                        <p class="text-sm text-gray-400">Ready to watch whenever you are.</p>
+                         <p class="text-xs text-gray-500 mt-1">October 20, 2025</p>
+                     </div>
+                 </div>
+
+                 <!-- Add more notification items as needed -->
+                 <div class="notification-item flex items-center p-4 space-x-4 cursor-pointer">
+                    <img src="https://picsum.photos/160/90?random=406" alt="Notification Thumbnail" class="notification-thumb rounded">
+                     <div class="flex-grow">
+                         <h3 class="font-semibold text-lg mb-1">Top Pick For You: Red Planet</h3>
+                         <p class="text-sm text-gray-400">Based on your viewing history.</p>
+                         <p class="text-xs text-gray-500 mt-1">October 19, 2025</p>
+                     </div>
+                 </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer --><footer class="container mx-auto px-4 sm:px-6 py-12 text-gray-400">
+         <div class="w-full max-w-4xl mx-auto">
+             <!-- Social Links --><div class="flex space-x-6 mb-6"> <a href="#" class="hover:text-white">Icon1</a> <a href="#" class="hover:text-white">Icon2</a> <a href="#" class="hover:text-white">Icon3</a> </div>
+             <!-- Links Grid --><div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm mb-4"> <a href="#" class="hover:underline">Audio Description</a> <a href="#" class="hover:underline">Help Center</a> <a href="#" class="hover:underline">Gift Cards</a> <a href="#" class="hover:underline">Media Center</a> <a href="#" class="hover:underline">Investor Relations</a> <a href="#" class="hover:underline">Jobs</a> <a href="#" class="hover:underline">Terms of Use</a> <a href="#" class="hover:underline">Privacy</a> <a href="#" class="hover:underline">Legal Notices</a> <a href="#" class="hover:underline">Cookie Preferences</a> <a href="#" class="hover:underline">Corporate Information</a> <a href="#" class="hover:underline">Contact Us</a> </div>
+             <!-- Service Code --><button class="text-xs border border-gray-400 px-2 py-1 hover:text-white mb-4"> Service Code </button>
+             <!-- Copyright --><p class="text-xs text-gray-500"> &copy; 1997-2025 Netflix, Inc. Clone for educational purposes. </p>
+         </div>
+     </footer>
+
+    <script>
+        // Change header background on scroll
+        window.addEventListener('scroll', () => {
+            const header = document.getElementById('main-header');
+            if (window.scrollY > 50) {
+                header.classList.add('header-solid');
+                header.classList.remove('header-gradient');
+            } else {
+                header.classList.remove('header-solid');
+                header.classList.add('header-gradient');
+            }
+        });
+
+        // Mobile Browse Menu Toggle
+        const browseButton = document.getElementById('browse-menu-button');
+        const browseDropdown = document.getElementById('browse-menu-dropdown');
+        const browseCaret = document.getElementById('browse-caret');
+        if (browseButton && browseDropdown && browseCaret) {
+            browseButton.addEventListener('click', (event) => {
+                event.stopPropagation();
+                browseDropdown.classList.toggle('hidden');
+                browseCaret.classList.toggle('rotate-180');
+            });
+            window.addEventListener('click', (event) => {
+                if (!browseDropdown.classList.contains('hidden') && !browseDropdown.contains(event.target) && !browseButton.contains(event.target)) {
+                    browseDropdown.classList.add('hidden');
+                    browseCaret.classList.remove('rotate-180');
+                }
+            });
+        }
+        
+        // Search Bar Functionality (No live filtering needed on this page)
+        const searchContainer = document.getElementById('search-container');
+        const searchIcon = document.getElementById('search-icon');
+        const searchInput = document.getElementById('search-input');
+        
+        if (searchIcon && searchInput && searchContainer) {
+             searchIcon.addEventListener('click', (event) => {
+                event.stopPropagation();
+                searchContainer.classList.toggle('search-active');
+                if (searchContainer.classList.contains('search-active')) {
+                    searchInput.focus();
+                }
+            });
+            searchInput.addEventListener('blur', () => {
+                if(searchInput.value === '') {
+                    searchContainer.classList.remove('search-active');
+                }
+            });
+            // Optional: Implement search redirect or basic filtering if desired later
+        }
+
+    </script>
+
+</body>
+</html>

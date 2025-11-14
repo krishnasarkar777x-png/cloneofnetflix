@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Clone - New & Popular</title>
+    <!-- Tailwind CSS CDN --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter --><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom styles - Same as other pages for consistency */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #141414; /* Netflix 'almost black' */
+            overflow-x: hidden;
+        }
+        .header-gradient { background-image: linear-gradient(to bottom, rgba(0,0,0,0.7) 10%, rgba(0,0,0,0)); }
+        .header-solid { background-color: #141414; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .carousel-container { scroll-behavior: smooth; }
+        .movie-card { transition: transform 0.3s ease-in-out, z-index 0.3s ease-in-out, opacity 0.3s ease; }
+        .movie-card:hover { transform: scale(1.1); z-index: 10; }
+        .hero-gradient { position: absolute; bottom: 0; left: 0; right: 0; height: 7.4rem; background-image: linear-gradient(180deg, transparent, rgba(20, 20, 20, 0.6), #141414); }
+        .text-shadow { text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        .btn-play { background-color: white; color: black; }
+        .btn-play:hover { background-color: rgba(255, 255, 255, 0.75); }
+        .btn-info { background-color: rgba(109, 109, 110, 0.7); color: white; }
+        .btn-info:hover { background-color: rgba(109, 109, 110, 0.4); }
+        .scroll-arrow { position: absolute; top: 0; bottom: 0; width: 4%; display: flex; align-items: center; justify-content: center; background-color: rgba(20, 20, 20, 0.5); color: white; font-size: 2.5rem; cursor: pointer; z-index: 20; opacity: 0; transition: opacity 0.3s; }
+        .carousel-row:hover .scroll-arrow { opacity: 1; }
+        .scroll-arrow.left { left: 0; }
+        .scroll-arrow.right { right: 0; }
+        #search-container { display: flex; align-items: center; }
+        #search-input { width: 0; opacity: 0; background-color: #141414; border: 1px solid white; color: white; padding: 0; border-radius: 4px; outline: none; transition: all 0.3s ease-in-out; transform-origin: right; }
+        #search-container.search-active #search-input { width: 250px; opacity: 1; padding: 0.25rem 0.75rem; margin-left: 0.5rem; }
+        #search-icon { cursor: pointer; }
+        .hidden-item { display: none; }
+        /* "Remind me" card styles */
+        .remind-card { background-color: #2a2a2a; width: 320px; }
+        .remind-card img { height: 180px; width: 100%; object-fit: cover; }
+        .remind-btn { display: flex; align-items: center; justify-content: center; background-color: transparent; border: 1px solid rgba(109, 109, 110, 0.7); color: white; font-weight: 500; padding: 0.4rem 0; width: 90%; margin: 0.75rem auto; border-radius: 4px; transition: background-color 0.3s, border-color 0.3s; }
+        .remind-btn:hover { background-color: rgba(255, 255, 255, 0.1); border-color: white; }
+        .remind-btn svg { margin-right: 0.5rem; }
+        .remind-card p { font-size: 0.8rem; color: #a0a0a0; padding: 0 1rem 0.75rem; }
+        /* Top 10 specific styles */
+        .top-10-item { position: relative; }
+        .top-10-number {
+            position: absolute;
+            bottom: -15px; /* Adjust as needed */
+            left: -10px; /* Adjust as needed */
+            font-size: 5rem; /* Large number */
+            font-weight: 800; /* Extra bold */
+            color: #141414; /* Background color for cutout effect */
+            -webkit-text-stroke: 3px white; /* White outline for WebKit */
+            /* Fallback for non-WebKit browsers: approximate an outline using multiple text-shadows */
+            text-shadow:
+                -3px 0 0 white,
+                3px 0 0 white,
+                0 -3px 0 white,
+                0 3px 0 white,
+                -3px -3px 0 white,
+                3px -3px 0 white,
+                -3px 3px 0 white,
+                3px 3px 0 white;
+            z-index: 5; /* Below image hover, above background */
+            line-height: 1;
+        }
+        .top-10-item .movie-card {
+            margin-left: 30px; /* Make space for the number */
+        }
+
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Header --><header id="main-header" class="fixed top-0 left-0 right-0 z-50 p-4 sm:p-6 transition-colors duration-300 header-gradient">
+        <div class="container mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-4 sm:space-x-8">
+                <!-- Logo --><a href="netflix-home-infinite.html" class="text-2xl sm:text-3xl font-extrabold text-red-600">NETFLIX</a>
+
+                <!-- Mobile Browse Menu --><div class="lg:hidden relative">
+                    <button id="browse-menu-button" class="flex items-center space-x-1 font-semibold text-white hover:text-gray-300">
+                        <span>Browse</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform duration-200" id="browse-caret" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <nav id="browse-menu-dropdown" class="hidden absolute top-full left-0 mt-2 w-48 bg-black bg-opacity-90 border border-gray-700 rounded-md py-2 z-50">
+                        <a href="netflixhome.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">Home</a>
+                        <a href="Tvshowsnetflix.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">TV Shows</a>
+                        <a href="netflixmovies.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">Movies</a>
+                        <a href="new&popularnetflix.html" class="block px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">New & Popular</a>
+                        <a href="mylistnetflix.html" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700">My List</a>
+                    </nav>
+                </div>
+
+                <!-- Primary Navigation (desktop) --><nav class="hidden lg:flex items-center space-x-5">
+                    <a href="netflix-home-in" class="text-gray-300 hover:text-gray-300 transition-colors">Home</a>
+                    <a href="Tvshowsnetflix.html" class="text-gray-300 hover:text-gray-300 transition-colors">TV Shows</a>
+                    <a href="netflixmovies.html" class="text-gray-300 hover:text-gray-300 transition-colors">Movies</a>
+                    <a href="new&popularnetflix.html" class="font-semibold text-white hover:text-gray-300 transition-colors">New & Popular</a>
+                    <a href="mylistnetflix.html" class="text-gray-300 hover:text-gray-300 transition-colors">My List</a>
+                </nav
+
+            <!-- Secondary Navigation --><div class="flex items-center space-x-4">
+                 <!-- Search -->
+                 <div id="search-container">
+                    <svg id="search-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hover:text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Titles, people, genres...">
+                </div>
+                <!-- Bell Icon --><a href="notifications.html" class="text-gray-300 hover:text-gray-300 transition-colors">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 cursor-pointer hover:text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+                </a>
+                <!-- Profile Dropdown --><div class="cursor-pointer">
+                    <img src="https://picsum.photos/32/32" alt="Profile" class="rounded">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content --><main class="pt-24 sm:pt-28"> <!-- Added padding top to account for fixed header -->
+
+        <!-- Page Title Banner (Optional) -->
+        <div class="container mx-auto px-4 sm:px-6 mb-8">
+             <h1 class="text-3xl font-bold">New & Popular</h1>
+        </div>
+
+        <!-- Content Rows Container --><div id="content-rows" class="container mx-auto px-4 sm:px-6 pb-16 relative z-20">
+
+            <!-- Category Row 1: Top 10 TV Shows Today --><div class="mb-12 carousel-row relative category-row">
+                <h2 class="text-2xl font-bold mb-4 category-title">Top 10 TV Shows Today</h2>
+                <div class="scroll-arrow left" onclick="scrollCarousel(this, -1)">&#8249;</div>
+                <div class="flex overflow-x-auto space-x-2 sm:space-x-4 pb-4 no-scrollbar carousel-container">
+                    <!-- Top 10 Items -->
+                    <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Show Title 1">
+                        <span class="top-10-number">1</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=301" alt="Show 1" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Show Title 2">
+                        <span class="top-10-number">2</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=302" alt="Show 2" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Show Title 3">
+                        <span class="top-10-number">3</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=303" alt="Show 3" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Show Title 4">
+                        <span class="top-10-number">4</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=304" alt="Show 4" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Show Title 5">
+                        <span class="top-10-number">5</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=305" alt="Show 5" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Show Title 6">
+                        <span class="top-10-number">6</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=306" alt="Show 6" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Show Title 7">
+                        <span class="top-10-number">7</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=307" alt="Show 7" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Show Title 8">
+                        <span class="top-10-number">8</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=308" alt="Show 8" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Show Title 9">
+                        <span class="top-10-number">9</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=309" alt="Show 9" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Show Title 10">
+                        <span class="top-10-number">10</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=310" alt="Show 10" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                </div>
+                <div class="scroll-arrow right" onclick="scrollCarousel(this, 1)">&#8250;</div>
+            </div>
+
+            <!-- Category Row 2: Top 10 Movies Today --><div class="mb-12 carousel-row relative category-row">
+                <h2 class="text-2xl font-bold mb-4 category-title">Top 10 Movies Today</h2>
+                <div class="scroll-arrow left" onclick="scrollCarousel(this, -1)">&#8249;</div>
+                 <div class="flex overflow-x-auto space-x-2 sm:space-x-4 pb-4 no-scrollbar carousel-container">
+                    <!-- Top 10 Items -->
+                    <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Movie Title 1">
+                        <span class="top-10-number">1</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=311" alt="Movie 1" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Movie Title 2">
+                        <span class="top-10-number">2</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=312" alt="Movie 2" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Movie Title 3">
+                        <span class="top-10-number">3</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=313" alt="Movie 3" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Movie Title 4">
+                        <span class="top-10-number">4</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=314" alt="Movie 4" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                     <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Movie Title 5">
+                        <span class="top-10-number">5</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=315" alt="Movie 5" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Movie Title 6">
+                        <span class="top-10-number">6</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=316" alt="Movie 6" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Movie Title 7">
+                        <span class="top-10-number">7</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=317" alt="Movie 7" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Movie Title 8">
+                        <span class="top-10-number">8</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=318" alt="Movie 8" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Movie Title 9">
+                        <span class="top-10-number">9</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=319" alt="Movie 9" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0 top-10-item movie-card-item" data-title="Movie Title 10">
+                        <span class="top-10-number">10</span>
+                        <div class="w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer">
+                           <img src="https://picsum.photos/400/600?random=320" alt="Movie 10" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                </div>
+                <div class="scroll-arrow right" onclick="scrollCarousel(this, 1)">&#8250;</div>
+            </div>
+
+            <!-- Category Row 3: New Releases --><div class="mb-8 carousel-row relative category-row">
+                <h2 class="text-2xl font-bold mb-4 category-title">New Releases</h2>
+                <div class="scroll-arrow left" onclick="scrollCarousel(this, -1)">&#8249;</div>
+                <div class="flex overflow-x-auto space-x-2 sm:space-x-4 pb-4 no-scrollbar carousel-container">
+                    <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Latest Action Flick">
+                        <img src="https://picsum.photos/400/600?random=321" alt="New Release 1" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Fresh Comedy Gold">
+                        <img src="https://picsum.photos/400/600?random=322" alt="New Release 2" class="w-full h-full object-cover">
+                    </div>
+                     <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Brand New Drama">
+                        <img src="https://picsum.photos/400/600?random=323" alt="New Release 3" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Sci-Fi Sensation">
+                        <img src="https://picsum.photos/400/600?random=324" alt="New Release 4" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Thriller Arrival">
+                        <img src="https://picsum.photos/400/600?random=325" alt="New Release 5" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Animated Adventure">
+                        <img src="https://picsum.photos/400/600?random=326" alt="New Release 6" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Documentary Drop">
+                        <img src="https://picsum.photos/400/600?random=327" alt="New Release 7" class="w-full h-full object-cover">
+                    </div>
+                     <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Horror Hit">
+                        <img src="https://picsum.photos/400/600?random=328" alt="New Release 8" class="w-full h-full object-cover">
+                    </div>
+                </div>
+                <div class="scroll-arrow right" onclick="scrollCarousel(this, 1)">&#8250;</div>
+            </div>
+
+             <!-- Category Row 4: Worth the Wait (Coming Soon - Special) --><div class="mb-8 carousel-row relative category-row">
+                <h2 class="text-2xl font-bold mb-4 category-title">Worth the Wait</h2>
+                <div class="scroll-arrow left" onclick="scrollCarousel(this, -1)">&#8249;</div>
+                <div class="flex overflow-x-auto space-x-2 sm:space-x-4 pb-4 no-scrollbar carousel-container">
+                    <div class="flex-shrink-0 rounded-lg overflow-hidden movie-card cursor-pointer remind-card movie-card-item" data-title="Upcoming Epic"> <!-- Added movie-card-item -->
+                        <img src="https://picsum.photos/400/225?random=331" alt="Upcoming Epic">
+                        <button class="remind-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-1.707 1.707A1 1 0 003 14h14a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 16a2 2 0 110-4 2 2 0 010 4z" /></svg>
+                            Remind me
+                        </button>
+                        <p class="line-clamp-2">The most anticipated movie of the year. Coming Next Month.</p>
+                    </div>
+                    <div class="flex-shrink-0 rounded-lg overflow-hidden movie-card cursor-pointer remind-card movie-card-item" data-title="New Series Alert"> <!-- Added movie-card-item -->
+                        <img src="https://picsum.photos/400/225?random=332" alt="New Series Alert">
+                        <button class="remind-btn">
+                           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-1.707 1.707A1 1 0 003 14h14a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 16a2 2 0 110-4 2 2 0 010 4z" /></svg>
+                            Remind me
+                        </button>
+                        <p class="line-clamp-2">A brand new original series everyone will be talking about.</p>
+                    </div>
+                     <div class="flex-shrink-0 rounded-lg overflow-hidden movie-card cursor-pointer remind-card movie-card-item" data-title="Animated Sequel"> <!-- Added movie-card-item -->
+                        <img src="https://picsum.photos/400/225?random=333" alt="Animated Sequel">
+                        <button class="remind-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-1.707 1.707A1 1 0 003 14h14a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 16a2 2 0 110-4 2 2 0 010 4z" /></svg>
+                            Remind me
+                        </button>
+                        <p class="line-clamp-2">The beloved characters return for another adventure. Soon.</p>
+                    </div>
+                    <div class="flex-shrink-0 rounded-lg overflow-hidden movie-card cursor-pointer remind-card movie-card-item" data-title="Mystery Unfolds"> <!-- Added movie-card-item -->
+                        <img src="https://picsum.photos/400/225?random=334" alt="Mystery Unfolds">
+                        <button class="remind-btn">
+                           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-1.707 1.707A1 1 0 003 14h14a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 16a2 2 0 110-4 2 2 0 010 4z" /></svg>
+                            Remind me
+                        </button>
+                        <p class="line-clamp-2">A thrilling mystery that will keep you guessing. Next week.</p>
+                    </div>
+                     <div class="flex-shrink-0 rounded-lg overflow-hidden movie-card cursor-pointer remind-card movie-card-item" data-title="Comedy Special"> <!-- Added movie-card-item -->
+                        <img src="https://picsum.photos/400/225?random=335" alt="Comedy Special">
+                        <button class="remind-btn">
+                           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-1.707 1.707A1 1 0 003 14h14a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 16a2 2 0 110-4 2 2 0 010 4z" /></svg>
+                            Remind me
+                        </button>
+                        <p class="line-clamp-2">Get ready to laugh with this upcoming stand-up special.</p>
+                    </div>
+                    <div class="flex-shrink-0 rounded-lg overflow-hidden movie-card cursor-pointer remind-card movie-card-item" data-title="Fantasy World"> <!-- Added movie-card-item -->
+                        <img src="https://picsum.photos/400/225?random=336" alt="Fantasy World">
+                        <button class="remind-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a6 6 0 00-6 6v3.586l-1.707 1.707A1 1 0 003 14h14a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 16a2 2 0 110-4 2 2 0 010 4z" /></svg>
+                            Remind me
+                        </button>
+                        <p class="line-clamp-2">Explore a new realm of magic and adventure. Arriving soon.</p>
+                    </div>
+                </div>
+                <div class="scroll-arrow right" onclick="scrollCarousel(this, 1)">&#8250;</div>
+            </div>
+
+            <!-- Add more standard category rows if needed to reach 70-80 thumbnails -->
+             <div class="mb-8 carousel-row relative category-row">
+                <h2 class="text-2xl font-bold mb-4 category-title">Recently Added</h2>
+                 <div class="scroll-arrow left" onclick="scrollCarousel(this, -1)">&#8249;</div>
+                 <div class="flex overflow-x-auto space-x-2 sm:space-x-4 pb-4 no-scrollbar carousel-container">
+                    <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Recent Movie 1">
+                        <img src="https://picsum.photos/400/600?random=341" alt="Recent 1" class="w-full h-full object-cover">
+                    </div>
+                     <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Recent Show 2">
+                        <img src="https://picsum.photos/400/600?random=342" alt="Recent 2" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Recent Movie 3">
+                        <img src="https://picsum.photos/400/600?random=343" alt="Recent 3" class="w-full h-full object-cover">
+                    </div>
+                     <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Recent Show 4">
+                        <img src="https://picsum.photos/400/600?random=344" alt="Recent 4" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Recent Movie 5">
+                        <img src="https://picsum.photos/400/600?random=345" alt="Recent 5" class="w-full h-full object-cover">
+                    </div>
+                     <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Recent Show 6">
+                        <img src="https://picsum.photos/400/600?random=346" alt="Recent 6" class="w-full h-full object-cover">
+                    </div>
+                     <div class="flex-shrink-0 w-40 sm:w-64 rounded-lg overflow-hidden movie-card cursor-pointer movie-card-item" data-title="Recent Movie 7">
+                        <img src="https://picsum.photos/400/600?random=347" alt="Recent 7" class="w-full h-full object-cover">
+                    </div>
+                 </div>
+                 <div class="scroll-arrow right" onclick="scrollCarousel(this, 1)">&#8250;</div>
+             </div>
+
+
+        </div>
+    </main>
+
+    <!-- Footer --><footer class="container mx-auto px-4 sm:px-6 py-12 text-gray-400">
+        <div class="w-full max-w-4xl mx-auto">
+            <!-- Social Links (simplified) --><div class="flex space-x-6 mb-6">
+                <a href="#" class="hover:text-white">Icon1</a>
+                <a href="#" class="hover:text-white">Icon2</a>
+                <a href="#" class="hover:text-white">Icon3</a>
+            </div>
+
+            <!-- Links Grid --><div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm mb-4">
+                 <a href="#" class="hover:underline">Audio Description</a>
+                 <a href="#" class="hover:underline">Help Center</a>
+                 <a href="#" class="hover:underline">Gift Cards</a>
+                 <a href="#" class="hover:underline">Media Center</a>
+                 <a href="#" class="hover:underline">Investor Relations</a>
+                 <a href="#" class="hover:underline">Jobs</a>
+                 <a href="#" class="hover:underline">Terms of Use</a>
+                 <a href="#" class="hover:underline">Privacy</a>
+                 <a href="#" class="hover:underline">Legal Notices</a>
+                 <a href="#" class="hover:underline">Cookie Preferences</a>
+                 <a href="#" class="hover:underline">Corporate Information</a>
+                 <a href="#" class="hover:underline">Contact Us</a>
+            </div>
+
+            <!-- Service Code --><button class="text-xs border border-gray-400 px-2 py-1 hover:text-white mb-4">
+                Service Code
+            </button>
+
+            <!-- Copyright --><p class="text-xs text-gray-500">
+                &copy; 1997-2025 Netflix, Inc. Clone for educational purposes.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // Change header background on scroll
+        window.addEventListener('scroll', () => {
+            const header = document.getElementById('main-header');
+            if (window.scrollY > 50) {
+                header.classList.add('header-solid');
+                header.classList.remove('header-gradient');
+            } else {
+                header.classList.remove('header-solid');
+                header.classList.add('header-gradient');
+            }
+        });
+
+        // Carousel scroll functionality (Arrow clicks)
+        function scrollCarousel(arrow, direction) {
+            const carousel = arrow.parentElement.querySelector('.carousel-container');
+            const scrollAmount = carousel.clientWidth * 0.8;
+            carousel.scrollLeft += scrollAmount * direction;
+        }
+
+        // Mobile Browse Menu Toggle
+        const browseButton = document.getElementById('browse-menu-button');
+        const browseDropdown = document.getElementById('browse-menu-dropdown');
+        const browseCaret = document.getElementById('browse-caret');
+        if (browseButton && browseDropdown && browseCaret) {
+            browseButton.addEventListener('click', (event) => {
+                event.stopPropagation();
+                browseDropdown.classList.toggle('hidden');
+                browseCaret.classList.toggle('rotate-180');
+            });
+            window.addEventListener('click', (event) => {
+                if (!browseDropdown.classList.contains('hidden') && !browseDropdown.contains(event.target) && !browseButton.contains(event.target)) {
+                    browseDropdown.classList.add('hidden');
+                    browseCaret.classList.remove('rotate-180');
+                }
+            });
+        }
+
+        // Search Bar Functionality
+        const searchContainer = document.getElementById('search-container');
+        const searchIcon = document.getElementById('search-icon');
+        const searchInput = document.getElementById('search-input');
+        if (searchIcon && searchInput && searchContainer) {
+            searchIcon.addEventListener('click', (event) => {
+                event.stopPropagation();
+                searchContainer.classList.toggle('search-active');
+                if (searchContainer.classList.contains('search-active')) {
+                    searchInput.focus();
+                }
+            });
+            searchInput.addEventListener('blur', () => {
+                if(searchInput.value === '') {
+                    searchContainer.classList.remove('search-active');
+                }
+            });
+            searchInput.addEventListener('keyup', () => {
+                const searchTerm = searchInput.value.toLowerCase();
+                const allCategoryRows = document.querySelectorAll('.category-row');
+                allCategoryRows.forEach(row => {
+                    // Query all items including clones for search
+                    const allItems = row.querySelectorAll('.movie-card-item, .remind-card');
+                    let visibleItemsInRow = 0;
+                    allItems.forEach(item => {
+                        const title = item.dataset.title.toLowerCase();
+                        if (title.includes(searchTerm)) {
+                            item.classList.remove('hidden-item');
+                            visibleItemsInRow++;
+                        } else {
+                            item.classList.add('hidden-item');
+                        }
+                    });
+                    if (visibleItemsInRow === 0 && searchTerm !== '') {
+                        row.classList.add('hidden-item');
+                    } else {
+                        row.classList.remove('hidden-item');
+                    }
+                });
+            });
+        }
+
+        // Infinite Carousel Setup
+        document.addEventListener('DOMContentLoaded', () => {
+            const allCarousels = document.querySelectorAll('.carousel-container');
+            allCarousels.forEach(carousel => {
+                 // Correctly select all types of items within the carousel for cloning
+                const originalItems = Array.from(carousel.querySelectorAll('.movie-card-item, .remind-card'));
+                if (originalItems.length === 0) return;
+
+                const originalSetWidth = carousel.scrollWidth;
+                const prependedClones = originalItems.map(item => item.cloneNode(true));
+                const appendedClones = originalItems.map(item => item.cloneNode(true));
+
+                carousel.prepend(...prependedClones.reverse());
+                carousel.append(...appendedClones);
+
+                carousel.style.scrollBehavior = 'auto';
+                carousel.scrollLeft = originalSetWidth;
+                carousel.style.scrollBehavior = 'smooth';
+
+                let isSnapping = false;
+                carousel.addEventListener('scroll', () => {
+                    if (isSnapping) return;
+                    const scrollLeft = carousel.scrollLeft;
+                    const itemWidth = originalItems[0].offsetWidth + parseInt(getComputedStyle(originalItems[0]).marginRight); // Estimate item width including margin
+
+                    // Adjusted snap points for better reliability
+                    if (scrollLeft >= originalSetWidth * 2 - itemWidth) { // Snap slightly before the exact end
+                        isSnapping = true;
+                        carousel.style.scrollBehavior = 'auto';
+                        carousel.scrollLeft = originalSetWidth + (scrollLeft - originalSetWidth * 2);
+                        carousel.style.scrollBehavior = 'smooth';
+                    } else if (scrollLeft <= itemWidth) { // Snap slightly before the exact beginning
+                        isSnapping = true;
+                        carousel.style.scrollBehavior = 'auto';
+                        carousel.scrollLeft = originalSetWidth + scrollLeft;
+                        carousel.style.scrollBehavior = 'smooth';
+                    }
+                    requestAnimationFrame(() => { isSnapping = false; });
+                });
+            });
+        });
+
+    </script>
+
+</body>
+</html>
